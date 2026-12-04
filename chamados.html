@@ -87,37 +87,6 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.25);
     }
 
-    .type-selector {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .type-btn {
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--card-border);
-      background: #0f172a;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .type-btn.active[data-type="Atendimento"] {
-      background: rgba(59, 130, 246, 0.2);
-      border-color: var(--primary);
-      color: #93c5fd;
-    }
-
-    .type-btn.active[data-type="Deslocamento"] {
-      background: rgba(249, 115, 22, 0.2);
-      border-color: var(--orange);
-      color: #fdba74;
-    }
-
     .input-row {
       display: grid;
       grid-template-columns: 110px 1fr;
@@ -183,7 +152,7 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       text-align: center;
     }
@@ -257,7 +226,6 @@
     }
 
     .badge.Atendimento { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
-    .badge.Deslocamento { background: rgba(249, 115, 22, 0.25); color: #fdba74; }
 
     .entry-title {
       font-weight: 600;
@@ -313,11 +281,6 @@
 
     <!-- Card Principal do Cronômetro -->
     <div class="card">
-      <div class="type-selector">
-        <button class="type-btn active" data-type="Atendimento" onclick="setType('Atendimento')">🔧 Atendimento</button>
-        <button class="type-btn" data-type="Deslocamento" onclick="setType('Deslocamento')">🚗 Deslocamento</button>
-      </div>
-
       <div class="input-row">
         <input type="text" id="ticketInput" placeholder="Nº Chamado" oninput="syncActiveInputs()" />
         <input type="text" id="titleInput" placeholder="Título / Descrição rápida..." oninput="syncActiveInputs()" />
@@ -342,10 +305,6 @@
         <div class="summary-box">
           <span>Atendimento</span>
           <strong id="sumAtendimento" style="color:#93c5fd;">00:00:00</strong>
-        </div>
-        <div class="summary-box">
-          <span>Deslocamento</span>
-          <strong id="sumDeslocamento" style="color:#fdba74;">00:00:00</strong>
         </div>
         <div class="summary-box">
           <span>Total Geral</span>
@@ -401,6 +360,20 @@
       defaultEmail: ''
     };
 
+    if (state.active.type === 'Deslocamento') {
+      state.active = {
+        isRunning: false,
+        startTime: null,
+        firstStartTime: null,
+        accumulatedMs: 0,
+        title: '',
+        ticket: '',
+        type: 'Atendimento'
+      };
+    } else {
+      state.active.type = 'Atendimento';
+    }
+
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
@@ -421,14 +394,6 @@
     function formatDateBR(isoDate) {
       const [y, m, d] = isoDate.split('-');
       return `${d}/${m}/${y}`;
-    }
-
-    function setType(type) {
-      state.active.type = type;
-      document.querySelectorAll('.type-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.type === type);
-      });
-      saveState();
     }
 
     function syncActiveInputs() {
@@ -484,12 +449,11 @@
         startStr: formatTimeHM(startTs),
         endStr: formatTimeHM(now),
         durationMs: totalMs,
-        type: state.active.type,
+        type: 'Atendimento',
         ticket: ticket,
         title: title
       });
 
-      const currentType = state.active.type;
       state.active = {
         isRunning: false,
         startTime: null,
@@ -497,7 +461,7 @@
         accumulatedMs: 0,
         title: '',
         ticket: '',
-        type: currentType
+        type: 'Atendimento'
       };
 
       document.getElementById('ticketInput').value = '';
@@ -544,24 +508,16 @@
 
     function getFilteredEntries() {
       const selectedDate = document.getElementById('filterDate').value;
-      return state.entries.filter(e => e.date === selectedDate);
+      return state.entries.filter(e => e.date === selectedDate && e.type !== 'Deslocamento');
     }
 
     function renderHistory() {
       const list = document.getElementById('entryList');
       const items = getFilteredEntries();
 
-      let msAtend = 0;
-      let msDesloc = 0;
-
-      items.forEach(item => {
-        if (item.type === 'Deslocamento') msDesloc += item.durationMs;
-        else msAtend += item.durationMs;
-      });
-
-      document.getElementById('sumAtendimento').textContent = formatDuration(msAtend);
-      document.getElementById('sumDeslocamento').textContent = formatDuration(msDesloc);
-      document.getElementById('sumTotal').textContent = formatDuration(msAtend + msDesloc);
+      const totalMs = items.reduce((total, item) => total + item.durationMs, 0);
+      document.getElementById('sumAtendimento').textContent = formatDuration(totalMs);
+      document.getElementById('sumTotal').textContent = formatDuration(totalMs);
 
       if (items.length === 0) {
         list.innerHTML = '<div class="empty-msg">Nenhum registro nesta data.</div>';
@@ -595,8 +551,8 @@
 
     function clearDay() {
       const selectedDate = document.getElementById('filterDate').value;
-      if (!confirm(`Apagar todos os registros do dia ${formatDateBR(selectedDate)}?`)) return;
-      state.entries = state.entries.filter(e => e.date !== selectedDate);
+      if (!confirm(`Apagar todos os registros de atendimento do dia ${formatDateBR(selectedDate)}?`)) return;
+      state.entries = state.entries.filter(e => e.date !== selectedDate || e.type === 'Deslocamento');
       saveState();
       renderHistory();
     }
@@ -606,10 +562,8 @@
       const items = getFilteredEntries().slice().reverse();
       if (items.length === 0) return null;
 
-      let msAtend = 0, msDesloc = 0;
+      const totalMs = items.reduce((total, item) => total + item.durationMs, 0);
       const lines = items.map((it, idx) => {
-        if (it.type === 'Deslocamento') msDesloc += it.durationMs;
-        else msAtend += it.durationMs;
         const tk = it.ticket ? `[#${it.ticket}] ` : '';
         return `${idx + 1}. (${it.type}) ${tk}${it.title}\n   Horário: ${it.startStr} - ${it.endStr} | Duração: ${formatDuration(it.durationMs)}`;
       });
@@ -618,9 +572,8 @@
              `----------------------------------------\n` +
              lines.join('\n\n') +
              `\n----------------------------------------\n` +
-             `Total Atendimento: ${formatDuration(msAtend)}\n` +
-             `Total Deslocamento: ${formatDuration(msDesloc)}\n` +
-             `TOTAL GERAL: ${formatDuration(msAtend + msDesloc)}`;
+             `Total Atendimento: ${formatDuration(totalMs)}\n` +
+             `TOTAL GERAL: ${formatDuration(totalMs)}`;
     }
 
     function sendEmail() {
@@ -729,7 +682,7 @@
     document.getElementById('defaultEmailInput').value = state.defaultEmail || '';
     document.getElementById('ticketInput').value = state.active.ticket || '';
     document.getElementById('titleInput').value = state.active.title || '';
-    setType(state.active.type || 'Atendimento');
+    saveState();
     renderControls();
     updateTimerUI();
     renderHistory();
