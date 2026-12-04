@@ -241,15 +241,34 @@
     .entry-right { text-align: right; flex-shrink: 0; }
     .entry-dur { font-weight: 700; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 
-    .btn-del {
+    .btn-edit, .btn-del {
       background: transparent;
       border: none;
-      color: #64748b;
       font-size: 0.8rem;
       cursor: pointer;
       padding: 4px 0 0;
     }
+    .btn-del { color: #64748b; }
     .btn-del:hover { color: var(--red); }
+    .entry-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .btn-edit { color: #93c5fd; }
+    .btn-edit:hover { color: var(--primary); }
+    .entry-edit-form {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--card-border);
+    }
+    .entry-edit-form.open { display: block; }
+    .entry-edit-form label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin: 0 0 4px;
+    }
+    .entry-edit-form input { margin-bottom: 8px; padding: 9px; }
+    .entry-edit-actions { display: flex; gap: 8px; }
+    .entry-edit-actions button { flex: 1; }
 
     .settings-panel, .copy-fallback-panel {
       display: none;
@@ -632,7 +651,7 @@
       }
 
       list.innerHTML = items.map(item => `
-        <div class="entry-item">
+        <div class="entry-item" data-entry-id="${escapeHtml(item.id)}">
           <div class="entry-info">
             <div>
               <span class="badge ${item.type}">${item.type}</span>
@@ -640,17 +659,80 @@
             </div>
             <div class="entry-title">${escapeHtml(item.title)}</div>
             <div class="entry-meta">${item.startStr} às ${item.endStr}</div>
+            <div class="entry-edit-form">
+              <label>Nome da atividade</label>
+              <input class="edit-title" type="text" value="${escapeHtml(item.title)}" aria-label="Nome da atividade" />
+              <label>Horário de início</label>
+              <input class="edit-start" type="time" value="${item.startStr}" aria-label="Horário de início" />
+              <label>Horário de fim</label>
+              <input class="edit-end" type="time" value="${item.endStr}" aria-label="Horário de fim" />
+              <div class="entry-edit-actions">
+                <button class="btn-icon" type="button" onclick="saveEntryEdit(this.closest('.entry-item'))">Salvar</button>
+                <button class="btn-icon" type="button" onclick="toggleEntryEdit(this.closest('.entry-item'))">Cancelar</button>
+              </div>
+            </div>
           </div>
           <div class="entry-right">
             <div class="entry-dur">${formatDuration(item.durationMs)}</div>
-            <button class="btn-del" onclick="deleteEntry('${item.id}')">Excluir</button>
+            <div class="entry-actions">
+              <button class="btn-edit" type="button" onclick="toggleEntryEdit(this.closest('.entry-item'))">Editar</button>
+              <button class="btn-del" type="button" onclick="deleteEntry(this.closest('.entry-item'))">Excluir</button>
+            </div>
           </div>
         </div>
       `).join('');
     }
 
-    function deleteEntry(id) {
+    function toggleEntryEdit(entryElement) {
+      entryElement.querySelector('.entry-edit-form').classList.toggle('open');
+    }
+
+    function saveEntryEdit(entryElement) {
+      const titleInput = entryElement.querySelector('.edit-title');
+      const startInput = entryElement.querySelector('.edit-start');
+      const endInput = entryElement.querySelector('.edit-end');
+      const title = titleInput.value.trim();
+      const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+      const startMatch = startInput.value.match(timePattern);
+      const endMatch = endInput.value.match(timePattern);
+      if (!title) {
+        alert('Informe o nome da atividade.');
+        titleInput.focus();
+        return;
+      }
+      if (!startMatch || !endMatch) {
+        alert('Informe os horários de início e fim da atividade.');
+        (!startMatch ? startInput : endInput).focus();
+        return;
+      }
+
+      const startMinutes = Number(startMatch[1]) * 60 + Number(startMatch[2]);
+      const endMinutes = Number(endMatch[1]) * 60 + Number(endMatch[2]);
+      const durationMinutes = (endMinutes - startMinutes + 24 * 60) % (24 * 60);
+      if (durationMinutes === 0) {
+        alert('O horário de fim deve ser diferente do horário de início.');
+        endInput.focus();
+        return;
+      }
+
+      const id = entryElement.dataset.entryId;
+      const entry = state.entries.find(item => item.id === id);
+      if (!entry) {
+        alert('Não foi possível encontrar esta atividade.');
+        return;
+      }
+
+      entry.title = title;
+      entry.startStr = startInput.value;
+      entry.endStr = endInput.value;
+      entry.durationMs = durationMinutes * 60000;
+      saveState();
+      renderHistory();
+    }
+
+    function deleteEntry(entryElement) {
       if (!confirm('Remover este registro?')) return;
+      const id = entryElement.dataset.entryId;
       state.entries = state.entries.filter(e => e.id !== id);
       saveState();
       renderHistory();
