@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="application-name" content="Chamados" />
+  <title>Registro de Chamados</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Ccircle cx='256' cy='272' r='150' fill='none' stroke='%233b82f6' stroke-width='28'/%3E%3Cpath d='M256 185v92l62 36' fill='none' stroke='%2310b981' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='216' y='74' width='80' height='26' rx='10' fill='%2394a3b8'/%3E%3C/svg%3E" />
+  <script>
+    // Gera o Manifesto PWA dinamicamente com a URL atual
+    (function() {
+      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Ccircle cx='256' cy='272' r='150' fill='none' stroke='%233b82f6' stroke-width='28'/%3E%3Cpath d='M256 185v92l62 36' fill='none' stroke='%2310b981' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='216' y='74' width='80' height='26' rx='10' fill='%2394a3b8'/%3E%3C/svg%3E";
+      const manifest = {
+        name: "Registro de Chamados",
+        short_name: "Chamados",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [
+          { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --orange: #f97316;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    .container { max-width: 520px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    header h1 { font-size: 1.15rem; margin: 0; font-weight: 700; }
+
+    .btn-icon {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .type-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .type-btn {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #0f172a;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .type-btn.active[data-type="Atendimento"] {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: var(--primary);
+      color: #93c5fd;
+    }
+
+    .type-btn.active[data-type="Deslocamento"] {
+      background: rgba(249, 115, 22, 0.2);
+      border-color: var(--orange);
+      color: #fdba74;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, textarea:focus { border-color: var(--primary); }
+
+    .timer-display {
+      text-align: center;
+      font-size: 2.7rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      margin: 10px 0 16px;
+      color: #fff;
+    }
+
+    .timer-status {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: -10px;
+      margin-bottom: 14px;
+      height: 16px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .controls.single { grid-template-columns: 1fr; }
+
+    button.action {
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.15s;
+    }
+
+    button.action:active { opacity: 0.85; }
+    .btn-start { background: var(--green); color: #064e3b !important; }
+    .btn-pause { background: var(--amber); color: #451a03 !important; }
+    .btn-stop  { background: var(--red); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .summary-box {
+      background: #0f172a;
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+    }
+
+    .summary-box span { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    .summary-box strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-export {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-export.email { background: var(--primary); border-color: var(--primary); }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .history-header input[type="date"] {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      width: auto;
+    }
+
+    .entry-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .entry-item {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .entry-info { flex: 1; min-width: 0; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+
+    .badge.Atendimento { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+    .badge.Deslocamento { background: rgba(249, 115, 22, 0.25); color: #fdba74; }
+
+    .entry-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 4px;
+    }
+
+    .entry-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+    .entry-right { text-align: right; flex-shrink: 0; }
+    .entry-dur { font-weight: 700; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+
+    .btn-del {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 4px 0 0;
+    }
+    .btn-del:hover { color: var(--red); }
+
+    .settings-panel, .copy-fallback-panel {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--card-border);
+    }
+    .settings-panel.open, .copy-fallback-panel.open { display: block; }
+    .empty-msg { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 16px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⏱️ Registro de Chamados</h1>
+      <button class="btn-icon" onclick="toggleSettings()">⚙️ E-mail</button>
+    </header>
+
+    <!-- Configuração de E-mail Padrão -->
+    <div id="settingsCard" class="card settings-panel">
+      <label style="font-size: 0.82rem; color: var(--muted); display:block; margin-bottom:6px;">
+        E-mail de destino padrão para relatórios:
+      </label>
+      <div style="display:flex; gap:8px;">
+        <input type="email" id="defaultEmailInput" placeholder="seuemail@empresa.com" />
+        <button class="btn-icon" style="background:var(--primary); border:none;" onclick="saveEmail()">Salvar</button>
+      </div>
+    </div>
+
+    <!-- Card Principal do Cronômetro -->
+    <div class="card">
+      <div class="type-selector">
+        <button class="type-btn active" data-type="Atendimento" onclick="setType('Atendimento')">🔧 Atendimento</button>
+        <button class="type-btn" data-type="Deslocamento" onclick="setType('Deslocamento')">🚗 Deslocamento</button>
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="ticketInput" placeholder="Nº Chamado" oninput="syncActiveInputs()" />
+        <input type="text" id="titleInput" placeholder="Título / Descrição rápida..." oninput="syncActiveInputs()" />
+      </div>
+
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <div class="timer-status" id="timerStatus">Pronto para iniciar</div>
+
+      <div class="controls single" id="controlsContainer">
+        <button class="action btn-start" onclick="startTimer()">▶ Iniciar</button>
+      </div>
+    </div>
+
+    <!-- Resumo e Exportação -->
+    <div class="card">
+      <div class="history-header">
+        <strong style="font-size:0.95rem;">Resumo do Dia</strong>
+        <input type="date" id="filterDate" onchange="renderHistory()" />
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span>Atendimento</span>
+          <strong id="sumAtendimento" style="color:#93c5fd;">00:00:00</strong>
+        </div>
+        <div class="summary-box">
+          <span>Deslocamento</span>
+          <strong id="sumDeslocamento" style="color:#fdba74;">00:00:00</strong>
+        </div>
+        <div class="summary-box">
+          <span>Total Geral</span>
+          <strong id="sumTotal" style="color:#6ee7b7;">00:00:00</strong>
+        </div>
+      </div>
+
+      <div class="export-grid">
+        <button class="btn-export email" onclick="sendEmail()">✉️ E-mail</button>
+        <button class="btn-export" id="btnCopy" onclick="copyReport()">📋 Copiar</button>
+        <button class="btn-export" onclick="exportCSV()">📊 CSV</button>
+      </div>
+
+      <div id="copyFallbackBox" class="copy-fallback-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:0.8rem; color:#fdba74;">Toque em "Copiar" no menu do texto abaixo:</span>
+          <button class="btn-icon" style="padding:3px 8px; font-size:0.75rem;" onclick="closeCopyFallback()">Fechar</button>
+        </div>
+        <textarea id="copyFallbackText" rows="7" readonly style="font-size:0.82rem;"></textarea>
+      </div>
+    </div>
+
+    <!-- Lista de Atividades -->
+    <div class="card">
+      <div class="history-header">
+        <strong style="font-size:0.95rem;">Atividades Registradas</strong>
+        <button class="btn-icon" style="font-size:0.75rem; color:#fca5a5;" onclick="clearDay()">Limpar dia</button>
+      </div>
+      <div id="entryList" class="entry-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'registro_chamados_v1';
+
+    function getTodayStr() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      active: {
+        isRunning: false,
+        startTime: null,
+        firstStartTime: null,
+        accumulatedMs: 0,
+        title: '',
+        ticket: '',
+        type: 'Atendimento'
+      },
+      entries: [],
+      defaultEmail: ''
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatTimeHM(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatDateBR(isoDate) {
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function setType(type) {
+      state.active.type = type;
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.type === type);
+      });
+      saveState();
+    }
+
+    function syncActiveInputs() {
+      state.active.ticket = document.getElementById('ticketInput').value;
+      state.active.title = document.getElementById('titleInput').value;
+      saveState();
+    }
+
+    function getElapsedMs() {
+      if (state.active.isRunning && state.active.startTime) {
+        return state.active.accumulatedMs + (Date.now() - state.active.startTime);
+      }
+      return state.active.accumulatedMs;
+    }
+
+    function startTimer() {
+      if (state.active.isRunning) return;
+      const now = Date.now();
+      if (!state.active.firstStartTime) {
+        state.active.firstStartTime = now;
+      }
+      state.active.startTime = now;
+      state.active.isRunning = true;
+      saveState();
+      renderControls();
+    }
+
+    function pauseTimer() {
+      if (!state.active.isRunning) return;
+      state.active.accumulatedMs += (Date.now() - state.active.startTime);
+      state.active.startTime = null;
+      state.active.isRunning = false;
+      saveState();
+      renderControls();
+      updateTimerUI();
+    }
+
+    function finishTimer() {
+      const totalMs = getElapsedMs();
+      if (totalMs < 1000) {
+        alert('Inicie o cronômetro antes de finalizar.');
+        return;
+      }
+
+      const now = Date.now();
+      const startTs = state.active.firstStartTime || (now - totalMs);
+      const title = state.active.title.trim() || 'Atividade sem título';
+      const ticket = state.active.ticket.trim();
+
+      state.entries.unshift({
+        id: String(now),
+        date: getTodayStr(),
+        startStr: formatTimeHM(startTs),
+        endStr: formatTimeHM(now),
+        durationMs: totalMs,
+        type: state.active.type,
+        ticket: ticket,
+        title: title
+      });
+
+      const currentType = state.active.type;
+      state.active = {
+        isRunning: false,
+        startTime: null,
+        firstStartTime: null,
+        accumulatedMs: 0,
+        title: '',
+        ticket: '',
+        type: currentType
+      };
+
+      document.getElementById('ticketInput').value = '';
+      document.getElementById('titleInput').value = '';
+      document.getElementById('filterDate').value = getTodayStr();
+
+      saveState();
+      renderControls();
+      updateTimerUI();
+      renderHistory();
+    }
+
+    function renderControls() {
+      const container = document.getElementById('controlsContainer');
+      const status = document.getElementById('timerStatus');
+      const hasTime = getElapsedMs() > 0;
+
+      if (state.active.isRunning) {
+        container.className = 'controls';
+        container.innerHTML = `
+          <button class="action btn-pause" onclick="pauseTimer()">⏸ Pausar</button>
+          <button class="action btn-stop" onclick="finishTimer()">⏹ Finalizar</button>
+        `;
+        status.textContent = `Iniciado às ${formatTimeHM(state.active.firstStartTime)} • Em andamento`;
+      } else if (hasTime) {
+        container.className = 'controls';
+        container.innerHTML = `
+          <button class="action btn-start" onclick="startTimer()">▶ Retomar</button>
+          <button class="action btn-stop" onclick="finishTimer()">⏹ Finalizar</button>
+        `;
+        status.textContent = 'Pausado';
+      } else {
+        container.className = 'controls single';
+        container.innerHTML = `
+          <button class="action btn-start" onclick="startTimer()">▶ Iniciar</button>
+        `;
+        status.textContent = 'Pronto para iniciar';
+      }
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timerDisplay').textContent = formatDuration(getElapsedMs());
+    }
+
+    function getFilteredEntries() {
+      const selectedDate = document.getElementById('filterDate').value;
+      return state.entries.filter(e => e.date === selectedDate);
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('entryList');
+      const items = getFilteredEntries();
+
+      let msAtend = 0;
+      let msDesloc = 0;
+
+      items.forEach(item => {
+        if (item.type === 'Deslocamento') msDesloc += item.durationMs;
+        else msAtend += item.durationMs;
+      });
+
+      document.getElementById('sumAtendimento').textContent = formatDuration(msAtend);
+      document.getElementById('sumDeslocamento').textContent = formatDuration(msDesloc);
+      document.getElementById('sumTotal').textContent = formatDuration(msAtend + msDesloc);
+
+      if (items.length === 0) {
+        list.innerHTML = '<div class="empty-msg">Nenhum registro nesta data.</div>';
+        return;
+      }
+
+      list.innerHTML = items.map(item => `
+        <div class="entry-item">
+          <div class="entry-info">
+            <div>
+              <span class="badge ${item.type}">${item.type}</span>
+              ${item.ticket ? `<span style="font-size:0.78rem; color:#cbd5e1; font-weight:600;">#${escapeHtml(item.ticket)}</span>` : ''}
+            </div>
+            <div class="entry-title">${escapeHtml(item.title)}</div>
+            <div class="entry-meta">${item.startStr} às ${item.endStr}</div>
+          </div>
+          <div class="entry-right">
+            <div class="entry-dur">${formatDuration(item.durationMs)}</div>
+            <button class="btn-del" onclick="deleteEntry('${item.id}')">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('Remover este registro?')) return;
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveState();
+      renderHistory();
+    }
+
+    function clearDay() {
+      const selectedDate = document.getElementById('filterDate').value;
+      if (!confirm(`Apagar todos os registros do dia ${formatDateBR(selectedDate)}?`)) return;
+      state.entries = state.entries.filter(e => e.date !== selectedDate);
+      saveState();
+      renderHistory();
+    }
+
+    function buildReportText() {
+      const selectedDate = document.getElementById('filterDate').value;
+      const items = getFilteredEntries().slice().reverse();
+      if (items.length === 0) return null;
+
+      let msAtend = 0, msDesloc = 0;
+      const lines = items.map((it, idx) => {
+        if (it.type === 'Deslocamento') msDesloc += it.durationMs;
+        else msAtend += it.durationMs;
+        const tk = it.ticket ? `[#${it.ticket}] ` : '';
+        return `${idx + 1}. (${it.type}) ${tk}${it.title}\n   Horário: ${it.startStr} - ${it.endStr} | Duração: ${formatDuration(it.durationMs)}`;
+      });
+
+      return `RELATÓRIO DE ATIVIDADES - ${formatDateBR(selectedDate)}\n` +
+             `----------------------------------------\n` +
+             lines.join('\n\n') +
+             `\n----------------------------------------\n` +
+             `Total Atendimento: ${formatDuration(msAtend)}\n` +
+             `Total Deslocamento: ${formatDuration(msDesloc)}\n` +
+             `TOTAL GERAL: ${formatDuration(msAtend + msDesloc)}`;
+    }
+
+    function sendEmail() {
+      const body = buildReportText();
+      if (!body) { alert('Não há registros na data selecionada.'); return; }
+      const selectedDate = document.getElementById('filterDate').value;
+      const subject = `Apontamento de Horas - ${formatDateBR(selectedDate)}`;
+      const to = encodeURIComponent(state.defaultEmail || '');
+      window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function legacyCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function showCopySuccess() {
+      const btn = document.getElementById('btnCopy');
+      const original = btn.innerHTML;
+      btn.innerHTML = '✅ Copiado!';
+      btn.style.borderColor = 'var(--green)';
+      setTimeout(() => {
+        btn.innerHTML = original;
+        btn.style.borderColor = 'var(--card-border)';
+      }, 2000);
+    }
+
+    function openCopyFallback(text) {
+      const box = document.getElementById('copyFallbackBox');
+      const area = document.getElementById('copyFallbackText');
+      area.value = text;
+      box.classList.add('open');
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, 99999);
+    }
+
+    function closeCopyFallback() {
+      document.getElementById('copyFallbackBox').classList.remove('open');
+    }
+
+    function copyReport() {
+      const body = buildReportText();
+      if (!body) { alert('Não há registros na data selecionada.'); return; }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(body)
+          .then(showCopySuccess)
+          .catch(() => {
+            if (legacyCopy(body)) showCopySuccess();
+            else openCopyFallback(body);
+          });
+      } else {
+        if (legacyCopy(body)) showCopySuccess();
+        else openCopyFallback(body);
+      }
+    }
+
+    function exportCSV() {
+      const items = getFilteredEntries().slice().reverse();
+      if (items.length === 0) { alert('Não há registros na data selecionada.'); return; }
+      const header = 'Data;Tipo;Chamado;Titulo;Inicio;Fim;Duracao\n';
+      const rows = items.map(it =>
+        `${formatDateBR(it.date)};${it.type};"${it.ticket.replace(/"/g, '""')}";"${it.title.replace(/"/g, '""')}";${it.startStr};${it.endStr};${formatDuration(it.durationMs)}`
+      ).join('\n');
+
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chamados_${document.getElementById('filterDate').value}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function toggleSettings() {
+      document.getElementById('settingsCard').classList.toggle('open');
+    }
+
+    function saveEmail() {
+      state.defaultEmail = document.getElementById('defaultEmailInput').value.trim();
+      saveState();
+      toggleSettings();
+      alert('E-mail padrão salvo!');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    document.getElementById('filterDate').value = getTodayStr();
+    document.getElementById('defaultEmailInput').value = state.defaultEmail || '';
+    document.getElementById('ticketInput').value = state.active.ticket || '';
+    document.getElementById('titleInput').value = state.active.title || '';
+    setType(state.active.type || 'Atendimento');
+    renderControls();
+    updateTimerUI();
+    renderHistory();
+    setInterval(updateTimerUI, 500);
+  </script>
+</body>
+</html>
