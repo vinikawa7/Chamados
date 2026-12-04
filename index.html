@@ -258,6 +258,32 @@
       border-top: 1px solid var(--card-border);
     }
     .settings-panel.open, .copy-fallback-panel.open { display: block; }
+    .manual-entry-toggle { width: 100%; margin-top: 12px; }
+    .manual-entry-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--card-border);
+    }
+    .manual-entry-panel.open { display: block; }
+    .manual-entry-panel label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin: 0 0 5px;
+    }
+    .manual-entry-panel input { margin-bottom: 10px; }
+    .manual-entry-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .manual-entry-date { grid-column: 1 / -1; }
+    .manual-entry-submit {
+      width: 100%;
+      background: var(--primary);
+      margin-top: 2px;
+    }
     .empty-msg { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 16px 0; }
   </style>
 </head>
@@ -291,6 +317,29 @@
 
       <div class="controls single" id="controlsContainer">
         <button class="action btn-start" onclick="startTimer()">▶ Iniciar</button>
+      </div>
+
+      <button class="btn-icon manual-entry-toggle" type="button" onclick="toggleManualEntry()">＋ Registrar tempo manualmente</button>
+      <div id="manualEntryPanel" class="manual-entry-panel">
+        <div class="manual-entry-fields">
+          <div class="manual-entry-date">
+            <label for="manualDateInput">Data de início</label>
+            <input type="date" id="manualDateInput" />
+          </div>
+          <div>
+            <label for="manualStartInput">Horário de início</label>
+            <input type="time" id="manualStartInput" />
+          </div>
+          <div>
+            <label for="manualEndInput">Horário de fim</label>
+            <input type="time" id="manualEndInput" />
+          </div>
+        </div>
+        <label for="manualTicketInput">Nº Chamado (opcional)</label>
+        <input type="text" id="manualTicketInput" placeholder="Nº Chamado" />
+        <label for="manualTitleInput">Título / Descrição</label>
+        <input type="text" id="manualTitleInput" placeholder="O que foi feito?" />
+        <button class="action manual-entry-submit" type="button" onclick="addManualEntry()">Adicionar atividade</button>
       </div>
     </div>
 
@@ -471,6 +520,64 @@
       saveState();
       renderControls();
       updateTimerUI();
+      renderHistory();
+    }
+
+    function toggleManualEntry() {
+      const panel = document.getElementById('manualEntryPanel');
+      const isOpening = !panel.classList.contains('open');
+      panel.classList.toggle('open');
+      if (isOpening) {
+        document.getElementById('manualDateInput').value = document.getElementById('filterDate').value;
+      }
+    }
+
+    function addManualEntry() {
+      const startInput = document.getElementById('manualStartInput');
+      const endInput = document.getElementById('manualEndInput');
+      const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+      const startMatch = startInput.value.match(timePattern);
+      const endMatch = endInput.value.match(timePattern);
+      if (!startMatch || !endMatch) {
+        alert('Informe os horários de início e fim da atividade.');
+        (!startMatch ? startInput : endInput).focus();
+        return;
+      }
+
+      const startMinutes = Number(startMatch[1]) * 60 + Number(startMatch[2]);
+      const endMinutes = Number(endMatch[1]) * 60 + Number(endMatch[2]);
+      const durationMinutes = (endMinutes - startMinutes + 24 * 60) % (24 * 60);
+      if (durationMinutes === 0) {
+        alert('O horário de fim deve ser diferente do horário de início.');
+        endInput.focus();
+        return;
+      }
+      const durationMs = durationMinutes * 60000;
+
+      const date = document.getElementById('manualDateInput').value;
+      if (!date) {
+        alert('Selecione a data da atividade.');
+        document.getElementById('manualDateInput').focus();
+        return;
+      }
+
+      state.entries.unshift({
+        id: String(Date.now()),
+        date,
+        startStr: startInput.value,
+        endStr: endInput.value,
+        durationMs,
+        type: 'Atendimento',
+        ticket: document.getElementById('manualTicketInput').value.trim(),
+        title: document.getElementById('manualTitleInput').value.trim() || 'Atividade sem título'
+      });
+
+      document.getElementById('filterDate').value = date;
+      startInput.value = '';
+      endInput.value = '';
+      document.getElementById('manualTicketInput').value = '';
+      document.getElementById('manualTitleInput').value = '';
+      saveState();
       renderHistory();
     }
 
